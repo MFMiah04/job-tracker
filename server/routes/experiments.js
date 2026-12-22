@@ -11,11 +11,19 @@ router.param('id', (req, res, next, value) => {
   next();
 });
 
+// Dates go out as plain YYYY-MM-DD text so no time zone can shift them by a day,
+// and so the page's date inputs can show them
+const EXPERIMENT_COLUMNS = `
+  id, user_id, name,
+  to_char(start_date, 'YYYY-MM-DD') AS start_date,
+  to_char(end_date, 'YYYY-MM-DD') AS end_date,
+  notes, created_at`;
+
 // GET /api/experiments
 router.get('/', async (req, res, next) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM experiments WHERE user_id = $1 ORDER BY start_date DESC NULLS LAST, created_at DESC',
+      `SELECT ${EXPERIMENT_COLUMNS} FROM experiments WHERE user_id = $1 ORDER BY start_date DESC NULLS LAST, created_at DESC`,
       [req.user.id]
     );
     res.status(200).json(result.rows);
@@ -33,7 +41,7 @@ router.post('/', async (req, res, next) => {
     }
     const result = await pool.query(
       `INSERT INTO experiments (user_id, name, start_date, end_date, notes)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+       VALUES ($1, $2, $3, $4, $5) RETURNING ${EXPERIMENT_COLUMNS}`,
       [req.user.id, name.trim(), start_date || null, end_date || null, notes?.trim() || null]
     );
     res.status(201).json(result.rows[0]);
@@ -53,7 +61,7 @@ router.put('/:id', async (req, res, next) => {
       `UPDATE experiments
        SET name=$1, start_date=$2, end_date=$3, notes=$4
        WHERE id=$5 AND user_id=$6
-       RETURNING *`,
+       RETURNING ${EXPERIMENT_COLUMNS}`,
       [name.trim(), start_date || null, end_date || null, notes?.trim() || null, req.params.id, req.user.id]
     );
     if (result.rows.length === 0) {

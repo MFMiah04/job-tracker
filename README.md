@@ -89,4 +89,4 @@ Run the tests with `npm test`. They use an in-memory Postgres, so they never tou
 cd client && npm install && npm run dev
 ```
 
-Visit `http://localhost:5173`.
+Visit `http://localhost:5173`. `npm test` checks the Stats page's calculations.
