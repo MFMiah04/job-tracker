@@ -51,7 +51,8 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 
-async function start() {
+// Creates any missing tables and columns
+async function setUpDatabase() {
   // users and jobs already exist on a live database; these only matter for a fresh setup
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -111,6 +112,8 @@ async function start() {
     )
   `);
   await pool.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS furthest_status TEXT`);
+  // Marks the shared read-only demo account (see demo.js)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE`);
   // Legacy: job-level "waiting" mark from before it moved onto each history event (see below)
   await pool.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS waiting_status TEXT`);
 
@@ -135,6 +138,10 @@ async function start() {
     LEFT JOIN job_status_events e ON e.job_id = j.id
     WHERE e.id IS NULL
   `);
+}
+
+async function start() {
+  await setUpDatabase();
 
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
@@ -176,7 +183,12 @@ async function recalculateAllJobs() {
   console.log(`Recalculated status for ${allJobs.length} jobs`);
 }
 
-start().catch(err => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+// Only start when run directly, so the tests can load the app without opening a port
+if (require.main === module) {
+  start().catch(err => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, setUpDatabase };

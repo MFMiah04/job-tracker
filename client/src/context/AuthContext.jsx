@@ -39,8 +39,11 @@ export function AuthProvider({ children }) {
     return res
   }
 
+  // The shared demo account is read-only: the server refuses its changes, so pages switch those controls off
+  const isDemo = Boolean(user?.demo)
+
   return (
-    <AuthContext.Provider value={{ token, user, login, logout, apiFetch }}>
+    <AuthContext.Provider value={{ token, user, isDemo, login, logout, apiFetch }}>
       {children}
     </AuthContext.Provider>
   )

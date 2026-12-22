@@ -28,7 +28,8 @@ function dueLabel(dueAt) {
 
 // One task row: tick box, what to do, optional link, which job, and its dates.
 // showJob is false on a job's own edit page, where the job is obvious.
-export default function TaskItem({ task, showJob = true, onToggle, onEdit, onDelete }) {
+// readOnly (the demo) leaves out the buttons and stops the tick box changing.
+export default function TaskItem({ task, showJob = true, readOnly = false, onToggle, onEdit, onDelete }) {
   const done = Boolean(task.done_at)
   const due = !done && task.due_at ? dueLabel(task.due_at) : null
 
@@ -38,6 +39,7 @@ export default function TaskItem({ task, showJob = true, onToggle, onEdit, onDel
         type="checkbox"
         className="task-check"
         checked={done}
+        disabled={readOnly}
         onChange={() => onToggle(task)}
         aria-label={done ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`}
       />
@@ -65,10 +67,12 @@ export default function TaskItem({ task, showJob = true, onToggle, onEdit, onDel
           {due && <span className={`task-due ${due.tone}`}>{due.text}</span>}
         </p>
       </div>
-      <div className="task-actions">
-        <button type="button" className="btn-edit-card" onClick={() => onEdit(task)}>Edit</button>
-        <button type="button" className="btn-delete-card" onClick={() => onDelete(task)} aria-label="Delete task">✕</button>
-      </div>
+      {!readOnly && (
+        <div className="task-actions">
+          <button type="button" className="btn-edit-card" onClick={() => onEdit(task)}>Edit</button>
+          <button type="button" className="btn-delete-card" onClick={() => onDelete(task)} aria-label="Delete task">✕</button>
+        </div>
+      )}
     </li>
   )
 }

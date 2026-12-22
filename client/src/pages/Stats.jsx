@@ -215,6 +215,8 @@ function SankeyChart({ data }) {
         const [cx, cy] = p
         const labelAbove = (node.id in pipeX) && node.id !== 'OA'
         const h = nodeH(node.id)
+        // "Rejected (OA)" is labelled "Rejected": its branch already shows the stage, and full names overlap
+        const name = node.id.replace(/ \(.+\)$/, '')
         return (
           <g key={i}>
             <rect
@@ -230,7 +232,7 @@ function SankeyChart({ data }) {
               fill="hsl(38, 20%, 85%)"
               fontSize={10}
             >
-              {node.id} ({origCount[node.id]})
+              {name} ({origCount[node.id]})
             </text>
           </g>
         )
@@ -386,11 +388,11 @@ const AB_ROWS = [
 ]
 
 export default function Stats() {
-  const { apiFetch } = useAuth()
+  const { apiFetch, isDemo } = useAuth()
   const [jobs, setJobs]       = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState('')
-  const [period, setPeriod]   = useState('week')
+  const [period, setPeriod]   = useState(isDemo ? 'all' : 'week') // the demo opens on the full picture
 
   const [sankeyData, setSankeyData] = useState(null)
   const [sankeyLoading, setSankeyLoading] = useState(true)
@@ -405,7 +407,7 @@ export default function Stats() {
   const [editForm, setEditForm] = useState({ name: '', start_date: '', end_date: '', notes: '' })
   const [editError, setEditError] = useState('')
 
-  const [showPipeline, setShowPipeline] = useState(false)
+  const [showPipeline, setShowPipeline] = useState(isDemo)
   const [showChart, setShowChart]       = useState(true)
 
   // A/B compare
@@ -678,16 +680,20 @@ export default function Stats() {
                                 setShowAB(true)
                               }}
                             >B</button>
-                            <button
-                              className={`btn-set-period${editingExp?.id === exp.id ? ' selected' : ''}`}
-                              title="Edit entry"
-                              onClick={() => editingExp?.id === exp.id ? setEditingExp(null) : handleEditStart(exp)}
-                            >✎</button>
-                            <button
-                              className="btn-delete-exp"
-                              onClick={() => handleDeleteExp(exp.id)}
-                              aria-label="Delete entry"
-                            >✕</button>
+                            {!isDemo && (
+                              <>
+                                <button
+                                  className={`btn-set-period${editingExp?.id === exp.id ? ' selected' : ''}`}
+                                  title="Edit entry"
+                                  onClick={() => editingExp?.id === exp.id ? setEditingExp(null) : handleEditStart(exp)}
+                                >✎</button>
+                                <button
+                                  className="btn-delete-exp"
+                                  onClick={() => handleDeleteExp(exp.id)}
+                                  aria-label="Delete entry"
+                                >✕</button>
+                              </>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -695,7 +701,7 @@ export default function Stats() {
                   </table>
                 )}
 
-                {editingExp ? (
+                {isDemo ? null : editingExp ? (
                   <ExperimentForm
                     values={editForm}
                     setValues={setEditForm}

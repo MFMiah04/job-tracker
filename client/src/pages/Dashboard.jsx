@@ -79,7 +79,7 @@ function sortJobs(jobs, sortBy) {
 }
 
 export default function Dashboard() {
-  const { apiFetch } = useAuth()
+  const { apiFetch, isDemo } = useAuth()
 
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
@@ -282,15 +282,17 @@ export default function Dashboard() {
                         className="btn-edit-card"
                         onClick={e => e.stopPropagation()}
                       >
-                        Edit
+                        {isDemo ? 'View' : 'Edit'}
                       </Link>
-                      <button
-                        className="btn-delete-card"
-                        onClick={(e) => handleDelete(job.id, e)}
-                        aria-label="Delete job"
-                      >
-                        ✕
-                      </button>
+                      {!isDemo && (
+                        <button
+                          className="btn-delete-card"
+                          onClick={(e) => handleDelete(job.id, e)}
+                          aria-label="Delete job"
+                        >
+                          ✕
+                        </button>
+                      )}
                     </div>
                   </div>
 

@@ -6,7 +6,7 @@ const EMPTY_FORM = { current: '', next: '', confirm: '' }
 
 // Account page: change your own password
 export default function Account() {
-  const { apiFetch } = useAuth()
+  const { apiFetch, isDemo } = useAuth()
 
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
@@ -51,6 +51,15 @@ export default function Account() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (isDemo) {
+    return (
+      <div className="dashboard">
+        <AppHeader />
+        <p className="status-msg">The demo account has no password. With your own account, you can change it here.</p>
+      </div>
+    )
   }
 
   return (

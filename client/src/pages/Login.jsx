@@ -7,6 +7,8 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [demoError, setDemoError] = useState('')
+  const [demoLoading, setDemoLoading] = useState(false)
 
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -42,9 +44,43 @@ export default function Login() {
     }
   }
 
+  // One click into the shared read-only demo account
+  async function handleDemo() {
+    setDemoError('')
+    setDemoLoading(true)
+    try {
+      const res = await fetch('/api/auth/demo', { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) {
+        setDemoError(data.error || 'Could not open the demo')
+        return
+      }
+      login(data.token, data.user)
+      navigate('/')
+    } catch {
+      setDemoError('Could not reach the server. Please try again in a minute.')
+    } finally {
+      setDemoLoading(false)
+    }
+  }
+
   return (
     <div className="auth-page">
       <div className="auth-card">
+        <div className="demo-intro">
+          <p className="demo-title">Job Tracker</p>
+          <p className="demo-text">Keeps track of job applications, from applying to an offer.</p>
+          <button type="button" className="btn-primary btn-demo" onClick={handleDemo} disabled={demoLoading || loading}>
+            {demoLoading ? 'Opening the demo…' : 'Try the demo'}
+          </button>
+          <p className="demo-text" aria-live="polite">
+            {demoLoading
+              ? 'The server can take up to a minute to wake up.'
+              : 'No account needed. The applications in it are made up.'}
+          </p>
+          {demoError && <p className="error-msg">{demoError}</p>}
+        </div>
+
         <h1>Sign in</h1>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -70,7 +106,7 @@ export default function Login() {
           </div>
           {/* only renders if error is a non-empty string */}
           {error && <p className="error-msg">{error}</p>}
-          <button type="submit" className="btn-primary" disabled={loading}>
+          <button type="submit" className="btn-secondary btn-sign-in" disabled={loading || demoLoading}>
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
