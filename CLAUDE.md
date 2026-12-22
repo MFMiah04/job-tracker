@@ -28,4 +28,4 @@ The file header says when it was generated. If refreshing fails (no network, mis
 ## Checks before committing
 
 - `cd server && npm test`
-- `cd client && npm run lint && npm run build`
+- `cd client && npm test && npm run lint && npm run build`

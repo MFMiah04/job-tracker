@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { FS_RANK } from '../constants'
+import { buildWeeklyData, computeRangeStats, fsRank, localDateStr } from '../statsData'
 import AppHeader from '../components/AppHeader'
 import ExperimentForm from '../components/ExperimentForm'
 import {
@@ -242,46 +243,6 @@ function SankeyChart({ data }) {
   )
 }
 
-// Returns the Monday of the week that contains dateStr
-function weekStart(dateStr) {
-  const d = new Date(dateStr)
-  const day = d.getDay()
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1)
-  d.setDate(diff)
-  return localDateStr(d)
-}
-
-// Groups jobs by week and fills in any gaps (weeks with 0 applications)
-function buildWeeklyData(jobs) {
-  const withDates = jobs.filter(j => j.applied_at)
-  if (withDates.length === 0) return []
-
-  const counts = {}
-  for (const job of withDates) {
-    const w = weekStart(job.applied_at)
-    counts[w] = (counts[w] || 0) + 1
-  }
-
-  const weeks = Object.keys(counts).sort()
-
-  if (weeks.length === 1) {
-    return [{ label: new Date(weeks[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), count: counts[weeks[0]] }]
-  }
-
-  const result = []
-  const current = new Date(weeks[0])
-  const end = new Date(weeks[weeks.length - 1])
-  while (current <= end) {
-    const key = localDateStr(current)
-    result.push({
-      label: new Date(key).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
-      count: counts[key] || 0,
-    })
-    current.setDate(current.getDate() + 7)
-  }
-  return result
-}
-
 function buildDailyData(jobs, days) {
   const counts = {}
   for (const job of jobs) {
@@ -329,36 +290,9 @@ function periodCutoff(period) {
   return start ? localDateStr(start) : null
 }
 
-const fsRank = j => FS_RANK[j.furthest_status] ?? -1
-
-function computeRangeStats(jobs, from, to) {
-  const start = from ? new Date(from) : null
-  const end   = to   ? new Date(to + 'T23:59:59') : new Date()
-  const inRange = jobs.filter(j => {
-    if (!j.applied_at) return false
-    const d = new Date(j.applied_at)
-    if (start && d < start) return false
-    if (d > end) return false
-    return true
-  })
-  const submitted = inRange
-  const n = submitted.length
-  // responded = company sent any reply (reached OA+ OR was directly rejected)
-  const responded = submitted.filter(j => j.status === 'Rejected' || fsRank(j) >= FS_RANK.OA).length
-  const oa        = submitted.filter(j => fsRank(j) >= FS_RANK.OA).length
-  const interview = submitted.filter(j => fsRank(j) >= FS_RANK.Interview).length
-  const offers    = submitted.filter(j => fsRank(j) >= FS_RANK.Offer).length
-  const pct = (num) => n === 0 ? null : Math.round((num / n) * 100)
-  return { applied: n, responseRate: pct(responded), oaRate: pct(oa), interviewRate: pct(interview), offers }
-}
-
 function formatDate(dateStr) {
   if (!dateStr) return '—'
   return new Date(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-function localDateStr(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function Delta({ a, b }) {
