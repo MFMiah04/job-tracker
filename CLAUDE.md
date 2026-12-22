@@ -19,6 +19,12 @@ The file header says when it was generated. If refreshing fails (no network, mis
 - OA and Interview events each carry a `waiting` flag: to do (false) or done and waiting on the employer (true). Adding a newer stage marks earlier rounds as waiting.
 - Dashboard "N to do" counts open tasks only (`tasks` table); "Waiting" means at OA/Interview with no open tasks and every round marked waiting.
 
+## Demo account
+
+- `POST /api/auth/demo` opens one shared account (`users.is_demo`). Its token carries `demo: true`, and `server/middleware/auth.js` refuses every write made with it. Put any new protected route behind that middleware.
+- The invented applications are in `server/demoData.js`, dated in days before today. `server/demo.js` rebuilds them on the first demo visit each day.
+- Leave the demo account out of anything that counts or lists users (`NOT is_demo`).
+
 ## Checks before committing
 
 - `cd server && npm test`

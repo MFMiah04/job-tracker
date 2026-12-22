@@ -27,7 +27,7 @@ function sortTasks(tasks) {
 // onTasksChange receives the current task list; addFor = { jobId } opens the add form for that job;
 // `extra` is rendered between the open tasks and the Done list.
 export default function TaskPanel({ jobId, jobs, onTasksChange, addFor, extra }) {
-  const { apiFetch } = useAuth()
+  const { apiFetch, isDemo } = useAuth()
 
   const emptyValues = () => ({ job_id: jobId ?? '', title: '', link: '', given_at: todayStr(), due_at: '' })
 
@@ -170,6 +170,7 @@ export default function TaskPanel({ jobId, jobs, onTasksChange, addFor, extra })
         key={task.id}
         task={task}
         showJob={!jobId}
+        readOnly={isDemo}
         onToggle={handleToggle}
         onEdit={startEdit}
         onDelete={handleDelete}
@@ -191,7 +192,7 @@ export default function TaskPanel({ jobId, jobs, onTasksChange, addFor, extra })
         </p>
       )}
 
-      {form?.id === null ? (
+      {isDemo ? null : form?.id === null ? (
         <TaskForm
           jobs={jobs}
           values={values}

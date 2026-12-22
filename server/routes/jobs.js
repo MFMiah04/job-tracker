@@ -23,7 +23,7 @@ const statusOrderSQL = (col = 'status') =>
   `CASE ${col} ${VALID_STATUSES.map((s, i) => `WHEN '${s}' THEN ${i}`).join(' ')} ELSE 99 END`
 
 // Works out a job's summary fields from its events.
-// `events` must be ordered latest first: by day, then status rank, then time (see recalculateJobStatus).
+// `events` must be ordered latest first: by day, then status rank, then time (see recalculateJobs).
 function deriveJobState(events) {
   const status = events[0]?.status || 'Applied';
 
@@ -46,23 +46,30 @@ function deriveJobState(events) {
   return { status, furthestStatus, appliedAt };
 }
 
-async function recalculateJobStatus(jobId) {
-  const events = await pool.query(
-    `SELECT status, created_at FROM job_status_events WHERE job_id = $1
+// Sets each job's summary fields from its events, using two queries however many jobs there are.
+// Pass a transaction's client as `db` to see rows it hasn't committed yet.
+async function recalculateJobs(jobIds, db = pool) {
+  const { rows: events } = await db.query(
+    `SELECT job_id, status, created_at FROM job_status_events WHERE job_id = ANY($1::int[])
      ORDER BY
        created_at::date DESC,
        ${statusOrderSQL()} DESC,
        created_at DESC`,
-    [jobId]
+    [jobIds]
   );
-  const { status, furthestStatus, appliedAt } = deriveJobState(events.rows);
+  const states = jobIds.map(id => deriveJobState(events.filter(ev => ev.job_id === Number(id))));
 
   // COALESCE keeps the existing applied_at when the job has no events at all
-  await pool.query(
-    'UPDATE jobs SET status = $1, furthest_status = $2, applied_at = COALESCE($3, applied_at) WHERE id = $4',
-    [status, furthestStatus, appliedAt, jobId]
+  await db.query(
+    `UPDATE jobs j
+     SET status = d.status, furthest_status = d.furthest_status, applied_at = COALESCE(d.applied_at, j.applied_at)
+     FROM unnest($1::int[], $2::text[], $3::text[], $4::timestamptz[]) AS d(id, status, furthest_status, applied_at)
+     WHERE j.id = d.id`,
+    [jobIds, states.map(s => s.status), states.map(s => s.furthestStatus), states.map(s => s.appliedAt)]
   );
 }
+
+const recalculateJobStatus = jobId => recalculateJobs([jobId]);
 
 // GET /api/jobs — get all jobs for the logged-in user
 router.get('/', async (req, res, next) => {
@@ -310,5 +317,6 @@ router.delete('/:id', async (req, res, next) => {
 
 module.exports = router;
 module.exports.recalculateJobStatus = recalculateJobStatus;
+module.exports.recalculateJobs = recalculateJobs;
 module.exports.deriveJobState = deriveJobState;
 module.exports.statusOrderSQL = statusOrderSQL;

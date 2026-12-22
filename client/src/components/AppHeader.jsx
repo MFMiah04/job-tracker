@@ -30,7 +30,7 @@ function writeCache(userId, patch) {
 // The admin account also gets an Admin tab and a notice when sign-ups are nearly or completely full.
 // The To do page passes `todoCount` so the tab count updates as tasks are ticked off.
 export default function AppHeader({ todoCount }) {
-  const { user, logout, apiFetch } = useAuth()
+  const { user, isDemo, logout, apiFetch } = useAuth()
   const navigate = useNavigate()
   const [admin, setAdmin] = useState(() => readCache(user?.id).admin ?? null) // { isAdmin, userCount, maxUsers }
   const [fetchedTodoCount, setFetchedTodoCount] = useState(() => readCache(user?.id).todoCount ?? null)
@@ -98,6 +98,14 @@ export default function AppHeader({ todoCount }) {
           </button>
         </div>
       </div>
+
+      {isDemo && (
+        <p className="demo-banner">
+          This is a demo with made-up applications. You can look around, but changes are switched off.
+          {' '}
+          <Link to="/register">Create an account</Link> to track your own.
+        </p>
+      )}
 
       {(isFull || isNearlyFull) && (
         <p className={`admin-banner${isFull ? ' full' : ''}`}>

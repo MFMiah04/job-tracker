@@ -11,7 +11,7 @@ function formatDay(dateStr) {
 // To do page: open tasks (soonest due first), then OA/Interview rounds still marked to do.
 // A round can get a task for the details, or be marked as waiting once it's done.
 export default function Tasks() {
-  const { apiFetch } = useAuth()
+  const { apiFetch, isDemo } = useAuth()
   const [jobs, setJobs] = useState([])
   const [tasks, setTasks] = useState(null) // null until TaskPanel has loaded
   const [stages, setStages] = useState(null) // null until loaded
@@ -77,19 +77,21 @@ export default function Tasks() {
                 {' '}since {formatDay(stage.created_at)}
               </p>
             </div>
-            <div className="task-actions">
-              <button type="button" className="btn-pill" onClick={() => setAddFor({ jobId: stage.job_id })}>
-                + Task
-              </button>
-              <button
-                type="button"
-                className="btn-pill accent"
-                title="Mark this round as done — waiting to hear back"
-                onClick={() => handleMarkWaiting(stage)}
-              >
-                Mark waiting
-              </button>
-            </div>
+            {!isDemo && (
+              <div className="task-actions">
+                <button type="button" className="btn-pill" onClick={() => setAddFor({ jobId: stage.job_id })}>
+                  + Task
+                </button>
+                <button
+                  type="button"
+                  className="btn-pill accent"
+                  title="Mark this round as done — waiting to hear back"
+                  onClick={() => handleMarkWaiting(stage)}
+                >
+                  Mark waiting
+                </button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

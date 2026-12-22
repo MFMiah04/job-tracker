@@ -8,8 +8,11 @@ const { MAX_USERS, isAdminEmail } = require('../config');
 const router = express.Router();
 router.use(verifyToken);
 
+// The demo account is never the admin, whatever ADMIN_EMAIL says
+const isAdmin = user => !user.demo && isAdminEmail(user.email);
+
 function requireAdmin(req, res, next) {
-  if (!isAdminEmail(req.user.email)) {
+  if (!isAdmin(req.user)) {
     return res.status(403).json({ error: 'Admins only' });
   }
   next();
@@ -18,23 +21,24 @@ function requireAdmin(req, res, next) {
 // GET /api/admin/status — any logged-in user may ask; only the admin gets the account numbers
 router.get('/status', async (req, res, next) => {
   try {
-    if (!isAdminEmail(req.user.email)) {
+    if (!isAdmin(req.user)) {
       return res.status(200).json({ isAdmin: false });
     }
-    const { rows: [{ count }] } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
+    const { rows: [{ count }] } = await pool.query('SELECT COUNT(*)::int AS count FROM users WHERE NOT is_demo');
     res.status(200).json({ isAdmin: true, userCount: count, maxUsers: MAX_USERS });
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/admin/users — every account, with how many applications each has
+// GET /api/admin/users — every account except the demo, with how many applications each has
 router.get('/users', requireAdmin, async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT u.id, u.email, u.created_at,
               (SELECT COUNT(*)::int FROM jobs j WHERE j.user_id = u.id) AS job_count
        FROM users u
+       WHERE NOT u.is_demo
        ORDER BY u.created_at ASC, u.id ASC`
     );
     res.status(200).json({ maxUsers: MAX_USERS, users: result.rows });
@@ -57,7 +61,7 @@ router.post('/users/:id/reset-password', requireAdmin, async (req, res, next) =>
     const temporaryPassword = crypto.randomBytes(12).toString('base64url');
     const password_hash = await bcrypt.hash(temporaryPassword, 10);
     const result = await pool.query(
-      'UPDATE users SET password_hash = $1 WHERE id = $2 RETURNING email',
+      'UPDATE users SET password_hash = $1 WHERE id = $2 AND NOT is_demo RETURNING email',
       [password_hash, req.params.id]
     );
     if (result.rows.length === 0) {
@@ -79,7 +83,7 @@ router.delete('/users/:id', requireAdmin, async (req, res, next) => {
       return res.status(400).json({ error: 'You cannot remove your own account' });
     }
     // jobs, their events and experiments go with the user via ON DELETE CASCADE
-    const result = await pool.query('DELETE FROM users WHERE id = $1 RETURNING id', [req.params.id]);
+    const result = await pool.query('DELETE FROM users WHERE id = $1 AND NOT is_demo RETURNING id', [req.params.id]);
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Account not found' });
     }

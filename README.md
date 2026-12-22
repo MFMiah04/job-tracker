@@ -2,7 +2,7 @@
 
 A full-stack web app to track job applications, statuses, and notes throughout the hiring process, with a to-do list for assessments and interviews so it's clear which applications are waiting on you and which are waiting on the employer.
 
-**Live demo**: https://job-tracker-fahim.vercel.app
+**Live demo**: https://job-tracker-fahim.vercel.app (press "Try the demo", no account needed)
 
 ![Dashboard](./screenshot.png)
 
@@ -33,6 +33,8 @@ A full-stack web app to track job applications, statuses, and notes throughout t
 **Rate-limited auth** — failed logins are capped per email (10 per 15 minutes) as well as per IP, so password guessing is throttled even when the caller's address is hidden behind a proxy.
 
 **Status derived from history** — a job's status is never set directly. Each change is stored as an event, and the current status, furthest stage reached, and applied date are recalculated from those events. The stats and pipeline chart read the same history.
+
+**Read-only demo**: "Try the demo" signs a visitor in to one shared account with invented applications. The token it gives out is marked as a demo token, and the middleware that checks every token refuses anything except reads. Visitors can't affect each other, and nobody can write to the database without an account. The dates are counted from today, so the data is rebuilt on the first visit each day.
 
 **Vite proxy in dev, Vercel rewrites in prod** — in development, Vite forwards `/api/*` to the Express server. In production, a `vercel.json` rewrite does the same to the Render URL. Components always call `/api/...` with no environment-specific logic.
 
@@ -80,7 +82,7 @@ Optional settings:
 npm start
 ```
 
-Run the tests with `npm test`.
+Run the tests with `npm test`. They use an in-memory Postgres, so they never touch the database in `.env`.
 
 **Frontend**
 ```bash

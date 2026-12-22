@@ -49,7 +49,7 @@ export default function JobForm() {
   const { id } = useParams()   // id is present on /jobs/:id/edit, undefined on /jobs/new
   const isEditing = Boolean(id)
 
-  const { apiFetch } = useAuth()
+  const { apiFetch, isDemo } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -307,8 +307,9 @@ export default function JobForm() {
           {isEditing && (
             <button type="button" className="back-link btn-back" onClick={handleBack}>← Back</button>
           )}
-          <h1>{isEditing ? 'Edit application' : 'Add application'}</h1>
-          {isEditing && (
+          <h1>{!isEditing ? 'Add application' : isDemo ? 'View application' : 'Edit application'}</h1>
+          {isDemo && <p className="save-state">This form is switched off in the demo</p>}
+          {isEditing && !isDemo && (
             <p className={`save-state ${saveState}`} aria-live="polite">
               {{
                 saving: 'Saving…',
@@ -322,76 +323,79 @@ export default function JobForm() {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="company">Company *</label>
-              <input
-                id="company"
-                name="company"
-                type="text"
-                value={form.company}
-                onChange={handleChange}
-                required
-              />
+          {/* A disabled fieldset switches off every control inside it */}
+          <fieldset className="plain-fieldset" disabled={isDemo}>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="company">Company *</label>
+                <input
+                  id="company"
+                  name="company"
+                  type="text"
+                  value={form.company}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="job_title">Job title *</label>
+                <input
+                  id="job_title"
+                  name="job_title"
+                  type="text"
+                  value={form.job_title}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
             </div>
-            <div className="form-group">
-              <label htmlFor="job_title">Job title *</label>
-              <input
-                id="job_title"
-                name="job_title"
-                type="text"
-                value={form.job_title}
-                onChange={handleChange}
-                required
-              />
-            </div>
-          </div>
 
-          <div className="form-row-salaries">
-            <div className="form-group">
-              <label htmlFor="source">Source</label>
-              <input
-                id="source"
-                name="source"
-                type="text"
-                placeholder="LinkedIn, referral, etc."
-                value={form.source}
-                onChange={handleChange}
-              />
+            <div className="form-row-salaries">
+              <div className="form-group">
+                <label htmlFor="source">Source</label>
+                <input
+                  id="source"
+                  name="source"
+                  type="text"
+                  placeholder="LinkedIn, referral, etc."
+                  value={form.source}
+                  onChange={handleChange}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="salary_min">Salary min (£)</label>
+                <input
+                  id="salary_min"
+                  name="salary_min"
+                  type="number"
+                  value={form.salary_min}
+                  onChange={handleChange}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="salary_max">Salary max (£)</label>
+                <input
+                  id="salary_max"
+                  name="salary_max"
+                  type="number"
+                  value={form.salary_max}
+                  onChange={handleChange}
+                />
+              </div>
             </div>
-            <div className="form-group">
-              <label htmlFor="salary_min">Salary min (£)</label>
-              <input
-                id="salary_min"
-                name="salary_min"
-                type="number"
-                value={form.salary_min}
-                onChange={handleChange}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="salary_max">Salary max (£)</label>
-              <input
-                id="salary_max"
-                name="salary_max"
-                type="number"
-                value={form.salary_max}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
 
-          <div className="form-group">
-            <label htmlFor="notes">Notes</label>
-            <textarea
-              id="notes"
-              name="notes"
-              rows={4}
-              placeholder="Recruiter name, interview notes, next steps…"
-              value={form.notes}
-              onChange={handleChange}
-            />
-          </div>
+            <div className="form-group">
+              <label htmlFor="notes">Notes</label>
+              <textarea
+                id="notes"
+                name="notes"
+                rows={4}
+                placeholder="Recruiter name, interview notes, next steps…"
+                value={form.notes}
+                onChange={handleChange}
+              />
+            </div>
+          </fieldset>
 
           {error && <p className="error-msg">{error}</p>}
 
@@ -403,7 +407,7 @@ export default function JobForm() {
           )}
 
           {isEditing && (
-            <div className="history-section">
+            <fieldset className="plain-fieldset history-section" disabled={isDemo}>
               <p className="history-label">History</p>
               <ul className="event-list">
                 {events.map((ev) => (
@@ -439,12 +443,14 @@ export default function JobForm() {
                           >Waiting</button>
                         </div>
                       )}
-                      <button
-                        type="button"
-                        className="btn-delete-event"
-                        onClick={() => handleDeleteEvent(ev.id)}
-                        aria-label="Remove event"
-                      >✕</button>
+                      {!isDemo && (
+                        <button
+                          type="button"
+                          className="btn-delete-event"
+                          onClick={() => handleDeleteEvent(ev.id)}
+                          aria-label="Remove event"
+                        >✕</button>
+                      )}
                     </div>
                     <input
                       type="text"
@@ -460,7 +466,7 @@ export default function JobForm() {
 
               {eventError && <p className="error-msg">{eventError}</p>}
 
-              {showAddEvent ? (
+              {isDemo ? null : showAddEvent ? (
                 <div className="add-event-form">
                   <div className="event-row-top">
                     <select
@@ -492,7 +498,7 @@ export default function JobForm() {
                   + Add event
                 </button>
               )}
-            </div>
+            </fieldset>
           )}
 
           {isEditing ? (
@@ -504,7 +510,7 @@ export default function JobForm() {
               <button type="button" className="btn-secondary" onClick={goBack}>
                 Cancel
               </button>
-              <button type="submit" className="btn-primary" disabled={loading}>
+              <button type="submit" className="btn-primary" disabled={loading || isDemo}>
                 {loading ? 'Saving…' : 'Add application'}
               </button>
             </div>

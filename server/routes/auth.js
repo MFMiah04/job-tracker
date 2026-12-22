@@ -5,6 +5,7 @@ const { rateLimit } = require('express-rate-limit');
 const pool = require('../db');
 const verifyToken = require('../middleware/auth');
 const { MAX_USERS } = require('../config');
+const { getDemoUser } = require('../demo');
 
 const router = express.Router();
 
@@ -48,6 +49,28 @@ const passwordLimiter = rateLimit({
   message: TOO_MANY,
 });
 
+// The demo has its own cap, and is registered before the shared one below, so a burst of
+// demo visitors behind one proxy address can't lock real users out of signing in
+const demoLimiter = rateLimit({
+  windowMs: WINDOW_MS,
+  limit: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: TOO_MANY,
+});
+
+// POST /api/auth/demo — sign in to the shared demo account, no registration needed.
+// The `demo` mark in the token is what makes it read-only (see middleware/auth.js).
+router.post('/demo', demoLimiter, async (req, res, next) => {
+  try {
+    const user = { ...(await getDemoUser()), demo: true };
+    const token = jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '1d' });
+    res.status(200).json({ token, user });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.use(ipLimiter);
 
 // POST /api/auth/register
@@ -74,8 +97,8 @@ router.post('/register', async (req, res, next) => {
       return res.status(409).json({ error: 'Email already registered' });
     }
 
-    // Stop accepting sign-ups once the account cap is reached
-    const { rows: [{ count }] } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
+    // Stop accepting sign-ups once the account cap is reached (the demo account doesn't count)
+    const { rows: [{ count }] } = await pool.query('SELECT COUNT(*)::int AS count FROM users WHERE NOT is_demo');
     if (count >= MAX_USERS) {
       return res.status(403).json({ error: 'Sign-ups are full at the moment' });
     }
@@ -112,8 +135,9 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
+    // The demo account is left out: it is only ever opened through /demo, which marks the token read-only
     const result = await pool.query(
-      'SELECT id, email, password_hash FROM users WHERE LOWER(email) = $1 ORDER BY id LIMIT 1',
+      'SELECT id, email, password_hash FROM users WHERE LOWER(email) = $1 AND NOT is_demo ORDER BY id LIMIT 1',
       [email]
     );
 
